@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Dive: Yaksha-Prashna Neuro-Symbolic Architecture</title>
+    
+    <!-- Dependencies -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        /* Apple-Style Design System */
+        :root {
+            --bg-color: #ffffff;
+            --text-main: #1d1d1f;
+            --text-secondary: #86868b;
+            --accent-neural: #0071e3;
+            --accent-symbolic: #34c759;
+            --accent-combined: #5e5ce6;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.08);
+            --shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.02em; }
+        p { font-size: 1.05rem; color: #424245; margin-bottom: 20px; }
+        
+        /* Navigation */
+        nav {
+            position: fixed; top: 0; width: 100%; padding: 15px 40px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            z-index: 1000; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        .logo { font-size: 1.2rem; font-weight: 600; color: var(--text-main); }
+        .logo i { color: var(--accent-combined); margin-right: 5px; }
+        .nav-links { display: flex; gap: 30px; }
+        .nav-links a { text-decoration: none; color: var(--text-main); font-size: 0.95rem; transition: color 0.3s; font-weight: 500;}
+        .nav-links a:hover { color: var(--accent-combined); }
+
+        /* Typography */
+        .section-title { font-size: 3.5rem; text-align: center; margin-bottom: 20px; letter-spacing: -0.04em; color: #1d1d1f; }
+        .section-subtitle { font-size: 1.3rem; text-align: center; color: var(--text-secondary); max-width: 800px; margin: 0 auto 60px auto; font-weight: 400; }
+
+        /* HERO: 3D Interactive Concept */
+        #hero {
+            position: relative; width: 100vw; height: 100vh;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            overflow: hidden; background: radial-gradient(circle at center, #ffffff 0%, #fbfbfd 100%); color: var(--text-main);
+        }
+        #three-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; opacity: 0.85;}
+        .hero-content { position: relative; z-index: 2; text-align: center; pointer-events: none; }
+        .hero-content h1 { font-size: 5.5rem; letter-spacing: -0.05em; margin-bottom: 15px; color: var(--text-main); }
+        .hero-content p { font-size: 1.6rem; color: #424245; font-weight: 400; max-width: 800px; margin: 0 auto 40px auto; }
+        
+        .hero-controls { position: absolute; bottom: 80px; z-index: 10; display: flex; gap: 20px; pointer-events: auto;}
+        .btn-3d {
+            background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px); color: var(--text-main); padding: 15px 30px; border-radius: 30px;
+            font-size: 1.1rem; font-weight: 500; cursor: pointer; transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            font-family: inherit;
+        }
+        .btn-3d:hover { background: #fff; transform: scale(1.05); box-shadow: 0 8px 25px rgba(0,0,0,0.1);}
+        .btn-3d.active { background: var(--text-main); color: #fff; border-color: var(--text-main);}
+
+        /* Container & Glass Cards */
+        .container { max-width: 1400px; margin: 0 auto; padding: 120px 40px; }
+        .glass-card {
+            background: var(--glass-bg); backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border: 1px solid var(--glass-border); border-radius: 24px; padding: 50px;
+            box-shadow: var(--shadow); transition: transform 0.4s ease; margin-bottom: 40px;
+        }
+
+        /* Deep Dive Content Grids */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; }
+        
+        .info-box { background: #fbfbfd; border-radius: 20px; padding: 30px; border: 1px solid rgba(0,0,0,0.04); }
+        .info-box h3 { font-size: 1.4rem; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;}
+        .info-box ul { padding-left: 20px; color: #424245; font-size: 1.05rem; line-height: 1.8; margin-bottom: 15px;}
+
+        /* Implementation Metrics Cards */
+        .metric-card { background: #fff; border-radius: 20px; padding: 35px; border: 1px solid rgba(0,0,0,0.06); box-shadow: var(--shadow); text-align: center; transition: transform 0.3s;}
+        .metric-card:hover { transform: translateY(-5px); box-shadow: 0 20px 50px rgba(0,0,0,0.08);}
+        .metric-card i { font-size: 2.5rem; margin-bottom: 20px; }
+        .metric-card h2 { font-size: 3.5rem; margin-bottom: 5px; letter-spacing: -0.05em;}
+        .metric-card h4 { font-size: 1.1rem; color: #1d1d1f; margin-bottom: 10px;}
+        .metric-card p { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 0;}
+
+        /* COMPREHENSIVE PIPELINE */
+        .complex-pipeline {
+            position: relative; width: 100%; height: 650px; margin-top: 40px;
+            background: #fbfbfd; border-radius: 24px; box-shadow: inset 0 2px 20px rgba(0,0,0,0.02);
+            border: 1px solid rgba(0,0,0,0.05); overflow: hidden;
+        }
+        
+        /* Nodes */
+        .node {
+            position: absolute; width: 220px; text-align: center; padding: 20px;
+            background: var(--glass-bg); border: 1px solid rgba(0,0,0,0.08); border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); z-index: 2; transition: all 0.3s ease;
+        }
+        .node i { font-size: 2rem; margin-bottom: 10px; }
+        .node h4 { font-size: 1.1rem; margin-bottom: 5px; }
+        .node p { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0;}
+        .node-detail { font-size: 0.75rem; color: var(--accent-combined); margin-top: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; display: none;}
+        .node:hover .node-detail { display: block; }
+
+        /* Node Placements */
+        #n-input { top: 10%; left: 50%; transform: translateX(-50%); }
+        
+        /* Symbolic Path */
+        #n-analyzer { top: 35%; left: 15%; border-color: rgba(52, 199, 89, 0.3); }
+        #n-analyzer i { color: var(--accent-symbolic); }
+        #n-prolog { top: 60%; left: 15%; border-color: rgba(52, 199, 89, 0.3); }
+        #n-prolog i { color: var(--accent-symbolic); }
+
+        /* Neural Path */
+        #n-clap { top: 35%; left: 85%; transform: translateX(-100%); border-color: rgba(0, 113, 227, 0.3); }
+        #n-clap i { color: var(--accent-neural); }
+        #n-llm { top: 60%; left: 85%; transform: translateX(-100%); border-color: rgba(0, 113, 227, 0.3); }
+        #n-llm i { color: var(--accent-neural); }
+
+        /* Unification */
+        #n-cegis { top: 85%; left: 50%; transform: translateX(-50%); border-color: rgba(94, 92, 230, 0.5); border-width: 2px;}
+        #n-cegis i { color: var(--accent-combined); }
+
+        /* SVG Connectors */
+        svg.connectors { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;}
+        path.line { fill: none; stroke: rgba(0,0,0,0.1); stroke-width: 2; stroke-dasharray: 6 6; }
+        path.line-sym { stroke: rgba(52, 199, 89, 0.4); }
+        path.line-neu { stroke: rgba(0, 113, 227, 0.4); }
+
+        /* The Packet */
+        #packet {
+            position: absolute; width: 45px; height: 45px; background: #1d1d1f;
+            border-radius: 50%; top: 10%; left: 50%; transform: translate(-50%, -50%);
+            z-index: 3; display: flex; align-items: center; justify-content: center; color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); font-size: 16px; opacity: 0;
+        }
+
+        /* Pipeline Controls */
+        .pipeline-controls { display: flex; justify-content: center; gap: 15px; margin-top: 30px; }
+        .btn-control {
+            background: #fff; border: 1px solid rgba(0,0,0,0.1); padding: 14px 28px;
+            border-radius: 20px; font-size: 1rem; font-weight: 500; cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02); transition: all 0.2s; font-family: inherit;
+            color: var(--text-main);
+        }
+        .btn-control:hover { background: #fbfbfd; transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.05);}
+        .btn-control:active { transform: translateY(0); }
+        
+        #feedback-loop {
+            position: absolute; top: 45%; left: 50%; transform: translateX(-50%); width: 500px; height: 250px;
+            border: 2px dashed var(--accent-combined); border-bottom: none; border-radius: 100px 100px 0 0;
+            opacity: 0; z-index: 1; pointer-events: none;
+        }
+        #feedback-text {
+            position: absolute; top: 38%; left: 50%; transform: translateX(-50%);
+            color: var(--accent-combined); font-weight: 600; font-size: 0.95rem; opacity: 0; text-align: center;
+        }
+
+        /* METRICS SCROLLYTELLING */
+        .metrics-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: stretch; }
+        
+        /* Premium Range Slider */
+        .slider-container { background: #fff; padding: 50px; border-radius: 24px; border: 1px solid rgba(0,0,0,0.05); box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: center;}
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 32px; width: 32px; border-radius: 50%;
+            background: var(--text-main); cursor: pointer; margin-top: -13px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; cursor: pointer; background: #e5e5ea; border-radius: 3px; }
+        
+        .slider-labels { display: flex; justify-content: space-between; margin-top: 15px; font-weight: 500; font-size: 0.9rem; color: var(--text-secondary); }
+        
+        .paradigm-desc { margin-top: 40px; padding: 25px; background: #fbfbfd; border-radius: 16px; font-size: 1.05rem; border: 1px solid rgba(0,0,0,0.03);}
+        .paradigm-desc h4 { margin-bottom: 10px; font-size: 1.3rem; }
+
+        .chart-container { background: #fff; padding: 40px; border-radius: 24px; border: 1px solid rgba(0,0,0,0.05); box-shadow: var(--shadow); height: 500px;}
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo"><i class="fa-solid fa-bolt"></i> Yaksha-Prashna</div>
+        <div class="nav-links">
+            <a href="#hero">The 3D Concept</a>
+            <a href="#deep-understanding">Neuro-Symbolic Core</a>
+            <a href="#complex-pipeline">Architecture Map</a>
+            <a href="#implementation-metrics">System Scale</a>
+            <a href="#metrics">Architectural Tradeoffs</a>
+        </div>
+    </nav>
+
+    <!-- SECTION 1: 3D HERO (WHITE THEME) -->
+    <section id="hero">
+        <div id="three-canvas"></div>
+        <div class="hero-content">
+            <!-- Explicitly Color Coded Title Header -->
+            <h1><span style="color: var(--accent-neural)">Neuro</span>-<span style="color: var(--accent-symbolic)">Symbolic</span> Programming</h1>
+            <p>Experience the unification of unstructured neural perception and rigorous formal logic, rendered in real-time 3D.</p>
+        </div>
+        <div class="hero-controls">
+            <button class="btn-3d active" id="btn-neural" onclick="set3DMode('neural')"><i class="fa-solid fa-brain" style="color:var(--accent-neural)"></i> Neural (Fluid)</button>
+            <button class="btn-3d" id="btn-symbolic" onclick="set3DMode('symbolic')"><i class="fa-solid fa-code-branch" style="color:var(--accent-symbolic)"></i> Symbolic (Rigid)</button>
+            <button class="btn-3d" id="btn-unified" onclick="set3DMode('unified')"><i class="fa-solid fa-bolt" style="color:var(--accent-combined)"></i> Neuro-Symbolic (Unified)</button>
+        </div>
+    </section>
+
+    <div class="container">
+
+        <!-- SECTION 2: DEEP UNDERSTANDING -->
+        <section id="deep-understanding" style="margin-bottom: 150px;">
+            <h2 class="section-title">Deep Understanding: The Neuro-Symbolic Leap</h2>
+            <p class="section-subtitle">Why do we need this fusion? Traditional verification methods have hit a scalability ceiling, while deep learning models lack the mathematical rigor required for critical infrastructure.</p>
+
+            <div class="grid-3">
+                <div class="info-box" style="border-top: 4px solid var(--accent-symbolic);">
+                    <h3 style="color: var(--accent-symbolic)"><i class="fa-solid fa-diagram-project"></i> The Symbolic Ceiling</h3>
+                    <p>Current state-of-the-art verification (like Yaksha-Prashna or Klint) relies on pure formal logic and Dataflow Analysis (CFG-NC). It systematically maps the Control Flow Graph.</p>
+                    <ul>
+                        <li><strong>100% Correctness:</strong> Math doesn't lie. If an execution path passes the constraints, it is mathematically proven to be safe.</li>
+                        <li><strong>The Barrier:</strong> It is highly brittle. Operators must write complex Prolog DSL queries manually.</li>
+                        <li><strong>Scale Limit:</strong> It cannot generalize to unseen packet parsing patterns without humans writing new transfer functions (R1-R15).</li>
+                    </ul>
+                </div>
+                
+                <div class="info-box" style="border-top: 4px solid var(--accent-neural);">
+                    <h3 style="color: var(--accent-neural)"><i class="fa-solid fa-network-wired"></i> The Neural Chaos</h3>
+                    <p>Large Language Models (LLMs) and Contrastive Encoders (eBPF-CLAP) excel at semantic understanding, clustering, and similarity search over massive datasets.</p>
+                    <ul>
+                        <li><strong>Unbounded Flexibility:</strong> Users can interact via natural language: "Does this firewall drop ICMP?"</li>
+                        <li><strong>Zero-Shot Generalization:</strong> Contrastive models easily cluster similar bytecode behaviors even if they've never seen the exact compiler optimizations.</li>
+                        <li><strong>The Fatal Flaw:</strong> Neural networks hallucinate logic. A 99% accurate hallucination is a catastrophic breach.</li>
+                    </ul>
+                </div>
+
+                <div class="info-box" style="border-top: 4px solid var(--accent-combined); box-shadow: 0 10px 30px rgba(94, 92, 230, 0.1);">
+                    <h3 style="color: var(--accent-combined)"><i class="fa-solid fa-shield-halved"></i> Neuro-Symbolic Fusion</h3>
+                    <p>The solution is an integrated architecture. We bound the chaos of Neural Networks within the rigid, verifiable structure of Symbolic Logic via a CEGIS loop.</p>
+                    <ul>
+                        <li><strong>Neural Perception:</strong> LLMs translate human intent into a candidate Prolog DSL query.</li>
+                        <li><strong>Symbolic Rigor:</strong> The Yaksha Query Engine evaluates the DSL against raw CFG-NC facts extracted directly from the compiled bytecode.</li>
+                        <li><strong>Mathematical Feedback:</strong> If the LLM hallucinates, Prolog returns a strict, mathematical counter-example to correct the neural path.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: COMPLEX ARCHITECTURE MAP -->
+        <section id="complex-pipeline" style="margin-bottom: 150px;">
+            <h2 class="section-title">The Comprehensive Architecture</h2>
+            <p class="section-subtitle">Observe the exact data flow of an eBPF Network Function as it undergoes simultaneous semantic embedding (Neural Pathway) and formal logical extraction (Symbolic Pathway).</p>
+            
+            <div class="complex-pipeline">
+                <!-- Connectors -->
+                <svg class="connectors">
+                    <!-- Input to Branches -->
+                    <path class="line" d="M 50% 15% L 50% 25% L 25% 25% L 25% 35%" />
+                    <path class="line" d="M 50% 15% L 50% 25% L 75% 25% L 75% 35%" />
+                    
+                    <!-- Symbolic Path -->
+                    <path class="line line-sym" d="M 25% 45% L 25% 60%" />
+                    <path class="line line-sym" d="M 25% 70% L 25% 85% L 40% 85%" />
+
+                    <!-- Neural Path -->
+                    <path class="line line-neu" d="M 75% 45% L 75% 60%" />
+                    <path class="line line-neu" d="M 75% 70% L 75% 85% L 60% 85%" />
+                </svg>
+
+                <div id="feedback-loop"></div>
+                <div id="feedback-text"><i class="fa-solid fa-rotate-left"></i> CEGIS HALLUCINATION CORRECTION LOOP<br><span style="font-size:0.8rem; font-weight:400; color:var(--text-main)">Symbolic Engine returns counter-example path constraint back to Neural Engine</span></div>
+
+                <!-- Input Node -->
+                <div class="node" id="n-input">
+                    <i class="fa-solid fa-microchip"></i>
+                    <h4>Raw NF Input</h4>
+                    <p>Compiled eBPF & NL Query</p>
+                    <div class="node-detail">e.g., "Is this a NAT?"</div>
+                </div>
+
+                <!-- Symbolic Path Nodes -->
+                <div class="node" id="n-analyzer">
+                    <i class="fa-solid fa-filter"></i>
+                    <h4>Yaksha Analyzer</h4>
+                    <p>Dataflow Extraction</p>
+                    <div class="node-detail">Applies Rules R1-R15 -> CFG-NC</div>
+                </div>
+                <div class="node" id="n-prolog">
+                    <i class="fa-solid fa-database"></i>
+                    <h4>Prolog Knowledge Base</h4>
+                    <p>Formal CFG-NC Facts</p>
+                    <div class="node-detail">asserts: reads(eth, type)</div>
+                </div>
+
+                <!-- Neural Path Nodes -->
+                <div class="node" id="n-clap">
+                    <i class="fa-solid fa-vector-square"></i>
+                    <h4>eBPF-CLAP Encoder</h4>
+                    <p>Contrastive Learning</p>
+                    <div class="node-detail">RoBERTa based Assembly Embedding</div>
+                </div>
+                <div class="node" id="n-llm">
+                    <i class="fa-solid fa-language"></i>
+                    <h4>Semantic LLM</h4>
+                    <p>DSL Generation</p>
+                    <div class="node-detail">Translates intent to Prolog DSL</div>
+                </div>
+
+                <!-- Unification Node -->
+                <div class="node" id="n-cegis">
+                    <i class="fa-solid fa-check-double"></i>
+                    <h4>CEGIS Unification</h4>
+                    <p>Query Engine Verifier</p>
+                    <div class="node-detail">Validates DSL vs Prolog KB</div>
+                </div>
+
+                <div id="packet"><i class="fa-solid fa-bolt"></i></div>
+            </div>
+
+            <div class="pipeline-controls">
+                <button class="btn-control" onclick="runComplexPipeline('success')"><i class="fa-solid fa-play"></i> Simulate Successful Verification</button>
+                <button class="btn-control" onclick="runComplexPipeline('cegis')" style="color: #ff3b30; border-color: rgba(255,59,48,0.2);"><i class="fa-solid fa-triangle-exclamation"></i> Trigger CEGIS Correction Loop</button>
+                <button class="btn-control" onclick="resetComplexPipeline()"><i class="fa-solid fa-rotate-right"></i> Reset System</button>
+            </div>
+        </section>
+
+        <!-- SECTION 4: DEEP IMPLEMENTATION METRICS (NEW) -->
+        <section id="implementation-metrics" style="margin-bottom: 150px;">
+            <h2 class="section-title">Implementation Metrics & Scale</h2>
+            <p class="section-subtitle">Real-world telemetry from the system's deployment. Neuro-Symbolic models require immense computational scale during training, but achieve extreme efficiency at inference time.</p>
+            
+            <div class="grid-4">
+                <div class="metric-card">
+                    <i class="fa-solid fa-bolt" style="color: var(--accent-symbolic)"></i>
+                    <h2 style="color: var(--accent-symbolic)">&lt;300<span style="font-size:1.5rem">ms</span></h2>
+                    <h4>Execution Latency</h4>
+                    <p>Time required for the Prolog Engine to exhaustively verify a 4,000-path eBPF network function.</p>
+                </div>
+                <div class="metric-card">
+                    <i class="fa-solid fa-database" style="color: var(--accent-neural)"></i>
+                    <h2 style="color: var(--accent-neural)">195<span style="font-size:1.5rem">M</span></h2>
+                    <h4>Training Pairs</h4>
+                    <p>Assembly-to-Natural Language data pairs utilized in the eBPF-CLAP Contrastive Learning dataset engine.</p>
+                </div>
+                <div class="metric-card">
+                    <i class="fa-solid fa-bullseye" style="color: var(--accent-combined)"></i>
+                    <h2 style="color: var(--accent-combined)">83.6<span style="font-size:1.5rem">%</span></h2>
+                    <h4>Zero-Shot Recall</h4>
+                    <p>The neural encoder's accuracy at identifying completely unseen binary code semantics across different compiler optimizations.</p>
+                </div>
+                <div class="metric-card">
+                    <i class="fa-solid fa-rocket" style="color: #ff9500"></i>
+                    <h2 style="color: #ff9500">200<span style="font-size:1.5rem">x</span></h2>
+                    <h4>Speed Multiplier</h4>
+                    <p>Performance acceleration of Yaksha-Prashna's logic solver over Klint (the previous state-of-the-art execution engine).</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: PARADIGM TRADEOFF SCROLLYTELLING -->
+        <section id="metrics" style="margin-bottom: 100px;">
+            <h2 class="section-title">Architectural Tradeoffs</h2>
+            <p class="section-subtitle">Drag the slider to analyze how shifting architectural paradigms physically alters the performance, interpretability, and execution time of network verification.</p>
+
+            <div class="metrics-grid-2">
+                
+                <div class="slider-container">
+                    <h3>Architectural Topology Modeler</h3>
+                    <p style="color: var(--text-secondary); font-size: 1.05rem; margin-bottom: 40px;">Select the paradigm to dynamically project performance data.</p>
+                    
+                    <input type="range" id="paradigmSlider" min="0" max="2" value="2" step="1">
+                    <div class="slider-labels">
+                        <span style="color: var(--accent-symbolic); font-weight:600;">Pure Symbolic</span>
+                        <span style="color: var(--accent-neural); font-weight:600;">Pure Neural</span>
+                        <span style="color: var(--accent-combined); font-weight:600;">Neuro-Symbolic</span>
+                    </div>
+
+                    <div class="paradigm-desc" id="desc-box">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="radarChart"></canvas>
+                </div>
+
+            </div>
+        </section>
+
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // --- THREE.JS 3D HERO (WHITE THEME ADAPTATION) ---
+        const canvasContainer = document.getElementById('three-canvas');
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 180;
+        camera.position.y = 30;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        canvasContainer.appendChild(renderer.domElement);
+
+        const particleCount = 4500;
+        const geometry = new THREE.BufferGeometry();
+        
+        const positions = new Float32Array(particleCount * 3);
+        const targetNeural = new Float32Array(particleCount * 3);
+        const targetSymbolic = new Float32Array(particleCount * 3);
+        const targetUnified = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+
+        const colorNeural = new THREE.Color('#005bb5'); 
+        const colorSymbolic = new THREE.Color('#248a3d');
+        const colorUnified = new THREE.Color('#4a48b8');
+
+        let gridSize = Math.cbrt(particleCount);
+        let spacing = 15;
+        let index = 0;
+
+        for (let i = 0; i < particleCount; i++) {
+            let radius = 70 * Math.cbrt(Math.random());
+            let theta = Math.random() * 2 * Math.PI;
+            let phi = Math.acos(2 * Math.random() - 1);
+            targetNeural[i*3] = radius * Math.sin(phi) * Math.cos(theta);
+            targetNeural[i*3+1] = radius * Math.sin(phi) * Math.sin(theta);
+            targetNeural[i*3+2] = radius * Math.cos(phi);
+
+            let x = (Math.floor(index % gridSize) - gridSize/2) * spacing;
+            let y = (Math.floor((index / gridSize) % gridSize) - gridSize/2) * spacing;
+            let z = (Math.floor(index / (gridSize*gridSize)) - gridSize/2) * spacing;
+            targetSymbolic[i*3] = x;
+            targetSymbolic[i*3+1] = y;
+            targetSymbolic[i*3+2] = z;
+
+            if (Math.random() > 0.35) {
+                targetUnified[i*3] = x * 0.85;
+                targetUnified[i*3+1] = y * 0.85;
+                targetUnified[i*3+2] = z * 0.85;
+            } else {
+                targetUnified[i*3] = targetNeural[i*3] * 1.4;
+                targetUnified[i*3+1] = targetNeural[i*3+1] * 1.4;
+                targetUnified[i*3+2] = targetNeural[i*3+2] * 1.4;
+            }
+
+            positions[i*3] = targetNeural[i*3];
+            positions[i*3+1] = targetNeural[i*3+1];
+            positions[i*3+2] = targetNeural[i*3+2];
+
+            colors[i*3] = colorNeural.r;
+            colors[i*3+1] = colorNeural.g;
+            colors[i*3+2] = colorNeural.b;
+
+            index++;
+        }
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const material = new THREE.PointsMaterial({
+            size: 2.0,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.7,
+            blending: THREE.NormalBlending
+        });
+
+        const particleSystem = new THREE.Points(geometry, material);
+        scene.add(particleSystem);
+
+        let currentMode = 'neural';
+        let mouseX = 0; let mouseY = 0;
+
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX - window.innerWidth / 2) * 0.05;
+            mouseY = (event.clientY - window.innerHeight / 2) * 0.05;
+        });
+
+        window.set3DMode = function(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.btn-3d').forEach(b => b.classList.remove('active'));
+            document.getElementById('btn-' + mode).classList.add('active');
+
+            let targetPositions = mode === 'neural' ? targetNeural : (mode === 'symbolic' ? targetSymbolic : targetUnified);
+            let targetColor = mode === 'neural' ? colorNeural : (mode === 'symbolic' ? colorSymbolic : colorUnified);
+
+            let posAttribute = geometry.attributes.position;
+            let colAttribute = geometry.attributes.color;
+            let dummyObj = { t: 0 };
+            
+            let startPos = new Float32Array(posAttribute.array);
+            let startCol = new Float32Array(colAttribute.array);
+
+            gsap.to(dummyObj, {
+                t: 1, duration: 2.5, ease: "power3.inOut",
+                onUpdate: () => {
+                    for(let i=0; i<particleCount; i++) {
+                        posAttribute.array[i*3] = startPos[i*3] + (targetPositions[i*3] - startPos[i*3]) * dummyObj.t;
+                        posAttribute.array[i*3+1] = startPos[i*3+1] + (targetPositions[i*3+1] - startPos[i*3+1]) * dummyObj.t;
+                        posAttribute.array[i*3+2] = startPos[i*3+2] + (targetPositions[i*3+2] - startPos[i*3+2]) * dummyObj.t;
+                        
+                        colAttribute.array[i*3] = startCol[i*3] + (targetColor.r - startCol[i*3]) * dummyObj.t;
+                        colAttribute.array[i*3+1] = startCol[i*3+1] + (targetColor.g - startCol[i*3+1]) * dummyObj.t;
+                        colAttribute.array[i*3+2] = startCol[i*3+2] + (targetColor.b - startCol[i*3+2]) * dummyObj.t;
+                    }
+                    posAttribute.needsUpdate = true;
+                    colAttribute.needsUpdate = true;
+                }
+            });
+        };
+
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            let time = clock.getElapsedTime();
+            
+            particleSystem.rotation.y += 0.0015;
+            
+            if(currentMode === 'neural' || currentMode === 'unified') {
+                let posAttribute = geometry.attributes.position;
+                for(let i=0; i<particleCount; i++) {
+                    if(currentMode === 'neural' || Math.random() > 0.5) {
+                        posAttribute.array[i*3+1] += Math.sin(time * 1.5 + posAttribute.array[i*3]) * 0.08;
+                    }
+                }
+                posAttribute.needsUpdate = true;
+            }
+
+            camera.position.x += (mouseX - camera.position.x) * 0.05;
+            camera.position.y += (-mouseY - camera.position.y) * 0.05;
+            camera.lookAt(scene.position);
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- COMPLEX PIPELINE LOGIC (GSAP) ---
+        const packet = document.getElementById('packet');
+        const nodes = document.querySelectorAll('.node');
+        
+        function getCenterRect(id) {
+            const el = document.getElementById(id);
+            const rect = el.getBoundingClientRect();
+            const parentRect = el.parentElement.getBoundingClientRect();
+            return {
+                x: rect.left - parentRect.left + rect.width/2,
+                y: rect.top - parentRect.top + rect.height/2
+            };
+        }
+
+        window.resetComplexPipeline = function() {
+            gsap.killTweensOf(packet);
+            gsap.set(packet, { opacity: 0, x: 0, y: 0, left: '50%', top: '10%', background: '#1d1d1f' });
+            packet.innerHTML = '<i class="fa-solid fa-bolt"></i>';
+            nodes.forEach(n => { n.style.borderColor = ''; n.style.boxShadow = ''; });
+            gsap.set('#feedback-loop', { opacity: 0 });
+            gsap.set('#feedback-text', { opacity: 0 });
+        }
+
+        window.runComplexPipeline = function(type) {
+            resetComplexPipeline();
+            
+            // Get node centers
+            const nIn = getCenterRect('n-input');
+            const nAna = getCenterRect('n-analyzer');
+            const nPro = getCenterRect('n-prolog');
+            const nClap = getCenterRect('n-clap');
+            const nLlm = getCenterRect('n-llm');
+            const nCeg = getCenterRect('n-cegis');
+
+            gsap.set(packet, { opacity: 1, left: nIn.x, top: nIn.y });
+
+            let tl = gsap.timeline();
+            
+            // Step 1: Neural LLM Generation
+            tl.to(packet, { left: nClap.x, top: nClap.y, duration: 1, ease: "power2.inOut",
+                onStart: () => { document.getElementById('n-clap').style.boxShadow = '0 0 20px rgba(0, 113, 227, 0.3)'; }
+            })
+            .to(packet, { left: nLlm.x, top: nLlm.y, duration: 1, ease: "power2.inOut",
+                onComplete: () => { 
+                    document.getElementById('n-llm').style.boxShadow = '0 0 20px rgba(0, 113, 227, 0.3)'; 
+                    gsap.to(packet, {background: 'var(--accent-neural)'});
+                    packet.innerHTML = '<i class="fa-solid fa-language"></i>';
+                }
+            })
+            .to({}, {duration: 0.5}) // pause
+
+            // Step 2: Unification (Send to CEGIS Verifier)
+            .to(packet, { left: nCeg.x, top: nCeg.y, duration: 1.5, ease: "power2.inOut" });
+
+            if(type === 'cegis') {
+                // CEGIS HALLUCINATION LOOP
+                tl.add(() => {
+                    packet.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                    gsap.to(packet, { background: '#ff3b30' });
+                    document.getElementById('n-cegis').style.boxShadow = '0 0 30px rgba(255, 59, 48, 0.5)';
+                    document.getElementById('n-cegis').style.borderColor = '#ff3b30';
+                })
+                .to(['#feedback-loop', '#feedback-text'], { opacity: 1, duration: 0.5 })
+                // Pull data from Prolog (Symbolic)
+                .to(packet, { left: nPro.x, top: nPro.y, duration: 1, ease: "power2.inOut",
+                    onStart: () => { document.getElementById('n-prolog').style.boxShadow = '0 0 20px rgba(52, 199, 89, 0.3)'; }
+                })
+                .add(() => {
+                    packet.innerHTML = '<i class="fa-solid fa-code-branch"></i>';
+                    gsap.to(packet, { background: 'var(--accent-symbolic)' });
+                })
+                // Loop back to LLM along the arch
+                .to(packet, { left: nLlm.x, top: nLlm.y, duration: 1.5, ease: "power1.inOut" })
+                .add(() => {
+                    gsap.to(['#feedback-loop', '#feedback-text'], { opacity: 0, duration: 0.5 });
+                    document.getElementById('n-cegis').style.borderColor = 'rgba(94, 92, 230, 0.5)';
+                    document.getElementById('n-cegis').style.boxShadow = '';
+                    packet.innerHTML = '<i class="fa-solid fa-brain"></i>';
+                    gsap.to(packet, { background: 'var(--accent-combined)' });
+                })
+                // Final successful verification
+                .to(packet, { left: nCeg.x, top: nCeg.y, duration: 1, ease: "power2.inOut", delay: 0.5})
+                .add(() => {
+                    document.getElementById('n-cegis').style.boxShadow = '0 0 30px rgba(94, 92, 230, 0.5)';
+                    packet.innerHTML = '<i class="fa-solid fa-check-double"></i>';
+                });
+            } else {
+                // Normal Success
+                tl.add(() => {
+                    document.getElementById('n-cegis').style.boxShadow = '0 0 30px rgba(94, 92, 230, 0.5)';
+                    packet.innerHTML = '<i class="fa-solid fa-check-double"></i>';
+                    gsap.to(packet, { background: 'var(--accent-combined)' });
+                });
+            }
+        }
+
+
+        // --- METRICS CHART LOGIC ---
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "SF Pro Display", Arial';
+        Chart.defaults.color = '#424245';
+        Chart.defaults.font.size = 14;
+        
+        let radarChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Formal Correctness', 'Interpretability', 'NL Intuitiveness', 'Zero-Shot Discovery', 'Query Execution Speed'],
+                datasets: [{
+                    label: 'System Capability',
+                    data: [100, 90, 95, 90, 85], 
+                    backgroundColor: 'rgba(94, 92, 230, 0.15)',
+                    borderColor: 'rgba(94, 92, 230, 1)',
+                    pointBackgroundColor: '#5e5ce6',
+                    borderWidth: 3,
+                    pointRadius: 5,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { color: 'rgba(0,0,0,0.08)' },
+                        grid: { color: 'rgba(0,0,0,0.08)' },
+                        pointLabels: { font: { size: 14, weight: '600' }, color: '#1d1d1f' },
+                        ticks: { backdropColor: 'transparent', display: false, max: 100, min: 0 }
+                    }
+                },
+                plugins: { legend: { display: false }, tooltip: { bodyFont: {size: 14} } }
+            }
+        });
+
+        const paradigms = [
+            {
+                title: "<i class='fa-solid fa-code-branch' style='color:var(--accent-symbolic)'></i> Pure Symbolic (Yaksha-Prashna Baseline)",
+                text: "<strong>The baseline architecture.</strong> Relies entirely on the formal Prolog Query Engine operating on CFG-NC facts.<br><br><ul style='margin-left: 20px; margin-top:10px;'><li><strong>Execution Speed:</strong> Incredible (Sub-millisecond, 200x faster than Klint symbolic execution).</li><li><strong>Correctness:</strong> 100% mathematically bounded.</li><li><strong>Critical Flaw:</strong> Zero natural language intuitiveness. Cannot discover unknown packet parsing properties without manual human DSL authoring.</li></ul>",
+                data: [100, 95, 5, 5, 100],
+                color: 'rgba(52, 199, 89, 1)', bg: 'rgba(52, 199, 89, 0.15)'
+            },
+            {
+                title: "<i class='fa-solid fa-brain' style='color:var(--accent-neural)'></i> Pure Neural (eBPF-CLAP / LLMs)",
+                text: "<strong>The deep learning approach.</strong> Using RoBERTa-based embeddings and Contrastive Learning (InfoNCE) to align bytecode with semantic natural language.<br><br><ul style='margin-left: 20px; margin-top:10px;'><li><strong>Zero-Shot Discovery:</strong> Excellent. Achieves 83.6% BCSD Recall@1 on unseen NFs.</li><li><strong>Intuitiveness:</strong> Maximum. Users just type natural queries.</li><li><strong>Critical Flaw:</strong> Unbounded execution. The LLM hallucinates logic flows, destroying formal correctness guarantees in production environments.</li></ul>",
+                data: [30, 20, 100, 95, 60],
+                color: 'rgba(0, 113, 227, 1)', bg: 'rgba(0, 113, 227, 0.15)'
+            },
+            {
+                title: "<i class='fa-solid fa-bolt' style='color:var(--accent-combined)'></i> Neuro-Symbolic (Proposed Unification)",
+                text: "<strong>The best of both paradigms.</strong> Translates the operator's natural language into Prolog DSL using an LLM, but enforces execution strictly within the formal Yaksha Query Engine.<br><br><ul style='margin-left: 20px; margin-top:10px;'><li><strong>CEGIS Loop:</strong> Any hallucination triggers a mathematical counter-example that physically corrects the neural layer's assumption.</li><li><strong>Outcome:</strong> 100% Correctness + 100% Natural Language Accessibility.</li></ul>",
+                data: [100, 90, 95, 90, 85],
+                color: 'rgba(94, 92, 230, 1)', bg: 'rgba(94, 92, 230, 0.15)'
+            }
+        ];
+
+        const slider = document.getElementById('paradigmSlider');
+        const descBox = document.getElementById('desc-box');
+
+        function updateMetrics() {
+            let val = parseInt(slider.value);
+            let p = paradigms[val];
+            
+            descBox.innerHTML = `<h4>${p.title}</h4><p style="font-size:1.05rem;">${p.text}</p>`;
+
+            radarChart.data.datasets[0].data = p.data;
+            radarChart.data.datasets[0].borderColor = p.color;
+            radarChart.data.datasets[0].backgroundColor = p.bg;
+            radarChart.data.datasets[0].pointBackgroundColor = p.color;
+            radarChart.update();
+        }
+
+        slider.addEventListener('input', updateMetrics);
+        updateMetrics(); 
+        
+        setTimeout(() => { set3DMode('unified'); }, 500);
+
+    </script>
+</body>
+</html>

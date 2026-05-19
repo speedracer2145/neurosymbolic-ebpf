@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neuro-Symbolic Programming | Yaksha-Prashna</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--neural:#6366f1;--symbolic:#10b981;--combined:#f59e0b;--bg:#07071a;--bg2:#0d0d2b;--card:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);--text:#e2e8f0;--muted:#94a3b8;}
+html{scroll-behavior:smooth;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(7,7,26,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:60px;}
+nav .logo{font-weight:800;font-size:18px;background:linear-gradient(135deg,var(--neural),var(--combined));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+nav ul{list-style:none;display:flex;gap:30px;}
+nav ul a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;transition:color 0.2s;}
+nav ul a:hover{color:var(--text);}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden;padding:80px 40px 40px;}
+.particles{position:absolute;inset:0;overflow:hidden;z-index:0;}
+.particle{position:absolute;border-radius:50%;animation:float linear infinite;opacity:0.15;}
+@keyframes float{0%{transform:translateY(100vh) scale(0);}100%{transform:translateY(-10vh) scale(1);}}
+.hero-content{position:relative;z-index:1;}
+.hero-eyebrow{font-size:13px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--neural);margin-bottom:20px;}
+h1.hero-title{font-size:clamp(36px,6vw,72px);font-weight:900;line-height:1.1;margin-bottom:16px;background:linear-gradient(135deg,#fff 0%,var(--neural) 50%,var(--combined) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero-sub{font-size:20px;color:var(--muted);margin-bottom:40px;max-width:600px;margin-left:auto;margin-right:auto;}
+.hero-badges{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:48px;}
+.badge{padding:10px 24px;border-radius:100px;font-weight:700;font-size:15px;backdrop-filter:blur(10px);border:1px solid;}
+.badge-n{background:rgba(99,102,241,0.15);border-color:rgba(99,102,241,0.4);color:var(--neural);}
+.badge-s{background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:var(--symbolic);}
+.badge-c{background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4);color:var(--combined);}
+.cta-btn{display:inline-flex;align-items:center;gap:10px;padding:16px 40px;background:linear-gradient(135deg,var(--neural),#8b5cf6);border:none;border-radius:50px;color:#fff;font-size:17px;font-weight:700;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;text-decoration:none;box-shadow:0 0 40px rgba(99,102,241,0.3);}
+.cta-btn:hover{transform:translateY(-3px);box-shadow:0 0 60px rgba(99,102,241,0.5);}
+
+/* SECTIONS */
+section{padding:100px 40px;max-width:1200px;margin:0 auto;}
+.section-header{text-align:center;margin-bottom:60px;}
+.section-label{font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--neural);margin-bottom:12px;}
+.section-title{font-size:clamp(28px,4vw,48px);font-weight:800;margin-bottom:16px;}
+.section-desc{font-size:17px;color:var(--muted);max-width:600px;margin:0 auto;line-height:1.7;}
+
+/* CONCEPT CARDS */
+.concept-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;margin-bottom:60px;}
+.concept-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;cursor:pointer;transition:all 0.3s;position:relative;overflow:hidden;}
+.concept-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity 0.3s;border-radius:20px;}
+.concept-card.neural::before{background:linear-gradient(135deg,rgba(99,102,241,0.1),transparent);}
+.concept-card.symbolic::before{background:linear-gradient(135deg,rgba(16,185,129,0.1),transparent);}
+.concept-card.combined::before{background:linear-gradient(135deg,rgba(245,158,11,0.1),transparent);}
+.concept-card:hover::before{opacity:1;}
+.concept-card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,0.15);}
+.card-icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:20px;}
+.neural .card-icon{background:rgba(99,102,241,0.2);color:var(--neural);}
+.symbolic .card-icon{background:rgba(16,185,129,0.2);color:var(--symbolic);}
+.combined .card-icon{background:rgba(245,158,11,0.2);color:var(--combined);}
+.card-title{font-size:20px;font-weight:700;margin-bottom:8px;}
+.card-desc{color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:16px;}
+.card-pros-cons{display:flex;flex-direction:column;gap:8px;}
+.pro,.con{font-size:13px;display:flex;align-items:center;gap:8px;}
+.pro{color:#4ade80;}.con{color:#f87171;}
+
+/* FLOW DIAGRAM */
+.flow-wrap{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:40px;margin-bottom:48px;overflow:hidden;}
+.flow-title{text-align:center;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:32px;letter-spacing:2px;text-transform:uppercase;}
+#flow-svg{width:100%;max-width:800px;display:block;margin:0 auto;}
+
+/* PARADIGM TABS */
+.tabs{display:flex;gap:8px;justify-content:center;margin-bottom:24px;flex-wrap:wrap;}
+.tab-btn{padding:10px 24px;border-radius:100px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:'Inter',sans-serif;}
+.tab-btn.active{background:var(--neural);border-color:var(--neural);color:#fff;}
+.tab-content{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;text-align:center;font-size:16px;color:var(--muted);line-height:1.7;min-height:80px;transition:all 0.3s;}
+
+/* PIPELINE */
+#pipeline-section{background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);}
+.pipeline-wrap{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:40px;overflow-x:auto;}
+.pipe-row{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin-bottom:24px;min-width:700px;}
+.pipe-label{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);width:120px;flex-shrink:0;}
+.pipe-box{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:12px;padding:14px 18px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:all 0.2s;position:relative;}
+.pipe-box:hover{transform:translateY(-2px);background:rgba(255,255,255,0.08);}
+.pipe-box.sym{border-color:rgba(16,185,129,0.4);color:var(--symbolic);}
+.pipe-box.neu{border-color:rgba(99,102,241,0.4);color:var(--neural);}
+.pipe-arrow{color:var(--muted);font-size:18px;flex-shrink:0;}
+.pipe-tooltip{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--text);width:200px;text-align:center;z-index:10;font-weight:400;line-height:1.5;}
+.pipe-box:hover .pipe-tooltip{display:block;}
+.gaps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:40px;}
+.gap-card{background:var(--card);border:1px solid rgba(248,113,113,0.2);border-radius:14px;padding:20px;}
+.gap-title{font-size:14px;font-weight:700;color:#f87171;margin-bottom:8px;}
+.gap-desc{font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5;}
+.gap-fix{font-size:12px;font-weight:700;color:var(--combined);background:rgba(245,158,11,0.1);padding:4px 10px;border-radius:100px;display:inline-block;}
+
+/* TRAINING LAB */
+#training-section{background:var(--bg2);}
+.rule-box{background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.3);border-radius:14px;padding:20px 32px;text-align:center;font-family:monospace;font-size:18px;color:#a5b4fc;margin-bottom:32px;}
+.start-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 36px;background:linear-gradient(135deg,var(--symbolic),#059669);border:none;border-radius:50px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;transition:all 0.2s;margin-bottom:40px;font-family:'Inter',sans-serif;}
+.start-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(16,185,129,0.4);}
+.training-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:32px;}
+@media(max-width:768px){.training-grid{grid-template-columns:1fr;}}
+.train-panel{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;}
+.train-panel h3{font-size:16px;font-weight:700;margin-bottom:6px;}
+.train-panel p{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.5;}
+.heatmap-grid{display:grid;grid-template-columns:repeat(40,1fr);gap:1px;}
+.hm-cell{height:10px;border-radius:1px;transition:background 0.05s;}
+.weights-panel{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+.weight-item{font-family:monospace;font-size:14px;margin-bottom:8px;}
+.weight-val{color:var(--combined);font-weight:700;}
+
+/* METRICS */
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;}
+@media(max-width:768px){.metrics-grid{grid-template-columns:1fr;}}
+.metric-panel{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;}
+.metric-panel h3{font-size:18px;font-weight:700;margin-bottom:20px;}
+
+/* CLASSIFIER */
+#classifier-section{background:var(--bg2);}
+.slider-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;margin-bottom:40px;}
+.slider-item label{font-size:14px;font-weight:600;color:var(--text);display:block;margin-bottom:10px;}
+.slider-item input[type=range]{width:100%;-webkit-appearance:none;height:6px;border-radius:3px;background:var(--border);outline:none;}
+.slider-item input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--neural);cursor:pointer;}
+.slider-val{font-size:13px;color:var(--combined);font-weight:700;float:right;}
+.output-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:40px;}
+.output-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;}
+.output-box .out-label{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:10px;}
+.output-box .out-val{font-size:24px;font-weight:800;margin-bottom:10px;}
+.progress-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:4px;transition:width 0.2s;}
+.verdict{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;text-align:center;margin-bottom:40px;}
+.verdict-label{font-size:14px;color:var(--muted);margin-bottom:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;}
+.verdict-value{font-size:48px;font-weight:900;letter-spacing:2px;}
+.verdict-value.malicious{color:#f87171;}
+.verdict-value.safe{color:#4ade80;}
+.cegis-wrap{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:32px;}
+.cegis-title{font-size:16px;font-weight:700;margin-bottom:24px;text-align:center;}
+.cegis-flow{display:flex;align-items:stretch;gap:16px;flex-wrap:wrap;justify-content:center;}
+.cegis-box{flex:1;min-width:200px;border-radius:14px;padding:20px;font-size:13px;line-height:1.6;}
+.cegis-neural{background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.3);}
+.cegis-sym{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);}
+.cegis-refined{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);}
+.cegis-arrow{display:flex;align-items:center;color:var(--muted);font-size:24px;}
+.cegis-tag{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.cegis-content{color:var(--text);font-family:monospace;}
+
+/* FOOTER */
+footer{text-align:center;padding:40px;border-top:1px solid var(--border);color:var(--muted);font-size:14px;}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">⚡ NeuroSym × Yaksha-Prashna</div>
+  <ul>
+    <li><a href="#concept">Concept</a></li>
+    <li><a href="#pipeline">Pipeline</a></li>
+    <li><a href="#training">Training Lab</a></li>
+    <li><a href="#metrics">Metrics</a></li>
+    <li><a href="#classifier">Try It</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div id="hero">
+<div class="particles" id="particles"></div>
+<div class="hero-content">
+  <div class="hero-eyebrow">IIT Hyderabad Research</div>
+  <h1 class="hero-title">Neuro-Symbolic<br>Programming</h1>
+  <p class="hero-sub">Applied to Yaksha-Prashna eBPF Verification — combining neural perception with formal symbolic logic for the next generation of network function analysis.</p>
+  <div class="hero-badges">
+    <span class="badge badge-n">🧠 Neural</span>
+    <span class="badge badge-s">📐 Symbolic</span>
+    <span class="badge badge-c">⚡ Unified</span>
+  </div>
+  <a href="#concept" class="cta-btn"><i class="fa fa-arrow-down"></i> Explore the Pipeline</a>
+</div>
+</div>
+
+<!-- CONCEPT -->
+<section id="concept">
+<div class="section-header">
+  <div class="section-label">01 — Foundation</div>
+  <h2 class="section-title">What is Neuro-Symbolic AI?</h2>
+  <p class="section-desc">The fusion of neural pattern recognition and formal symbolic reasoning — creating systems that are both intelligent and verifiable.</p>
+</div>
+<div class="concept-cards">
+  <div class="concept-card neural">
+    <div class="card-icon"><i class="fa fa-brain"></i></div>
+    <div class="card-title">System 1: Neural</div>
+    <div class="card-desc">Deep learning models that learn from raw data — eBPF bytecode, assembly, natural language — through pattern recognition and statistical embeddings.</div>
+    <div class="card-pros-cons">
+      <div class="pro"><i class="fa fa-check-circle"></i> Handles ambiguity & noise</div>
+      <div class="pro"><i class="fa fa-check-circle"></i> Natural language understanding</div>
+      <div class="pro"><i class="fa fa-check-circle"></i> Zero-shot generalization</div>
+      <div class="con"><i class="fa fa-times-circle"></i> No formal guarantees</div>
+      <div class="con"><i class="fa fa-times-circle"></i> Hallucinations in logic</div>
+    </div>
+  </div>
+  <div class="concept-card symbolic">
+    <div class="card-icon"><i class="fa fa-diagram-project"></i></div>
+    <div class="card-title">System 2: Symbolic</div>
+    <div class="card-desc">Formal logic systems like Prolog, SMT solvers, and dataflow analyzers that reason with mathematical precision over structured facts.</div>
+    <div class="card-pros-cons">
+      <div class="pro"><i class="fa fa-check-circle"></i> Formal correctness guarantees</div>
+      <div class="pro"><i class="fa fa-check-circle"></i> Interpretable & auditable</div>
+      <div class="pro"><i class="fa fa-check-circle"></i> Microsecond query latency</div>
+      <div class="con"><i class="fa fa-times-circle"></i> Requires expert specification</div>
+      <div class="con"><i class="fa fa-times-circle"></i> Brittle to unseen patterns</div>
+    </div>
+  </div>
+  <div class="concept-card combined">
+    <div class="card-icon"><i class="fa fa-bolt"></i></div>
+    <div class="card-title">Unified: Neuro-Symbolic</div>
+    <div class="card-desc">Neural perception feeds precise symbolic reasoning. Logic constraints guide neural learning. The result: systems that are both flexible and verifiable.</div>
+    <div class="card-pros-cons">
+      <div class="pro"><i class="fa fa-check-circle"></i> Natural language interface</div>
+      <div class="pro"><i class="fa fa-check-circle"></i> Formally verified outputs</div>
+      <div class="pro"><i class="fa fa-check-circle"></i> Self-correcting via counterexamples</div>
+      <div class="pro"><i class="fa fa-check-circle"></i> Auto property discovery</div>
+    </div>
+  </div>
+</div>
+
+<div class="flow-wrap">
+<div class="flow-title">Data Flow: eBPF Bytecode → Verified Behavioral Conclusion</div>
+<svg id="flow-svg" viewBox="0 0 800 120" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#475569"/>
+    </marker>
+    <filter id="glow-n"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="glow-s"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <!-- Boxes -->
+  <rect x="10" y="35" width="120" height="50" rx="10" fill="rgba(99,102,241,0.15)" stroke="rgba(99,102,241,0.5)" stroke-width="1.5"/>
+  <text x="70" y="56" text-anchor="middle" fill="#a5b4fc" font-family="Inter" font-size="11" font-weight="700">eBPF Bytecode</text>
+  <text x="70" y="73" text-anchor="middle" fill="#6366f1" font-family="Inter" font-size="10">Raw Input</text>
+  
+  <rect x="175" y="35" width="130" height="50" rx="10" fill="rgba(16,185,129,0.15)" stroke="rgba(16,185,129,0.5)" stroke-width="1.5"/>
+  <text x="240" y="56" text-anchor="middle" fill="#6ee7b7" font-family="Inter" font-size="11" font-weight="700">Dataflow Analyzer</text>
+  <text x="240" y="73" text-anchor="middle" fill="#10b981" font-family="Inter" font-size="10">Symbolic Engine</text>
+
+  <rect x="350" y="35" width="120" height="50" rx="10" fill="rgba(16,185,129,0.15)" stroke="rgba(16,185,129,0.5)" stroke-width="1.5"/>
+  <text x="410" y="56" text-anchor="middle" fill="#6ee7b7" font-family="Inter" font-size="11" font-weight="700">CFG-NC Facts</text>
+  <text x="410" y="73" text-anchor="middle" fill="#10b981" font-family="Inter" font-size="10">Prolog Knowledge</text>
+
+  <rect x="520" y="35" width="120" height="50" rx="10" fill="rgba(245,158,11,0.15)" stroke="rgba(245,158,11,0.5)" stroke-width="1.5"/>
+  <text x="580" y="56" text-anchor="middle" fill="#fde68a" font-family="Inter" font-size="11" font-weight="700">Neural + QE</text>
+  <text x="580" y="73" text-anchor="middle" fill="#f59e0b" font-family="Inter" font-size="10">Neuro-Symbolic</text>
+
+  <rect x="688" y="35" width="104" height="50" rx="10" fill="rgba(74,222,128,0.15)" stroke="rgba(74,222,128,0.5)" stroke-width="1.5"/>
+  <text x="740" y="56" text-anchor="middle" fill="#4ade80" font-family="Inter" font-size="11" font-weight="700">✓ Verified</text>
+  <text x="740" y="73" text-anchor="middle" fill="#4ade80" font-family="Inter" font-size="10">Result</text>
+
+  <!-- Arrows -->
+  <line x1="130" y1="60" x2="172" y2="60" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="305" y1="60" x2="347" y2="60" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="470" y1="60" x2="517" y2="60" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="640" y1="60" x2="685" y2="60" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Animated dots -->
+  <circle r="5" fill="#6366f1" opacity="0.9"><animateMotion dur="3s" repeatCount="indefinite" path="M 130,60 L 172,60"/></circle>
+  <circle r="5" fill="#10b981" opacity="0.9"><animateMotion dur="3s" begin="0.75s" repeatCount="indefinite" path="M 305,60 L 347,60"/></circle>
+  <circle r="5" fill="#f59e0b" opacity="0.9"><animateMotion dur="3s" begin="1.5s" repeatCount="indefinite" path="M 470,60 L 517,60"/></circle>
+  <circle r="5" fill="#4ade80" opacity="0.9"><animateMotion dur="3s" begin="2.25s" repeatCount="indefinite" path="M 640,60 L 685,60"/></circle>
+</svg>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab(0)">Neural → Symbolic</button>
+  <button class="tab-btn" onclick="showTab(1)">Symbolic → Neural</button>
+  <button class="tab-btn" onclick="showTab(2)">Neural ↔ Symbolic</button>
+</div>
+<div class="tab-content" id="tab-content">
+  <strong style="color:var(--neural)">LLM → Symbolic:</strong> An LLM translates a natural language operator query ("Does this firewall drop ICMP?") into a Yaksha-Prashna Prolog DSL query. The formal Query Engine then verifies it against the CFG-NC knowledge base. If the LLM hallucinate an invalid query, the QE returns a strict counterexample — creating a self-correcting CEGIS loop.
+</div>
+</section>
+
+<!-- PIPELINE -->
+<section id="pipeline" style="background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);max-width:100%;padding:100px 40px;">
+<div style="max-width:1200px;margin:0 auto;">
+<div class="section-header">
+  <div class="section-label">02 — Architecture</div>
+  <h2 class="section-title">Yaksha-Prashna + Neural Layer</h2>
+  <p class="section-desc">Hover over each component to understand its role. The amber row shows the new Neural layer we inject into the existing symbolic pipeline.</p>
+</div>
+<div class="pipeline-wrap">
+  <div class="pipe-row">
+    <div class="pipe-label">SYMBOLIC<br><span style="color:var(--symbolic);font-size:10px;">Existing</span></div>
+    <div class="pipe-box sym">eBPF Bytecode<div class="pipe-tooltip">Raw compiled eBPF bytecode from third-party network functions (NFs). No source code available.</div></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box sym">Dataflow Analyzer<br><span style="font-size:10px;opacity:0.7">Rules R1–R15</span><div class="pipe-tooltip">Tracks register & memory state through 15 transfer function rules. Builds Control Flow Graph with Network Context (CFG-NC).</div></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box sym">CFG-NC<br><span style="font-size:10px;opacity:0.7">Prolog Facts</span><div class="pipe-tooltip">Control Flow Graph annotated with extracted Network Context: protocols parsed, maps accessed, helper calls, packet actions.</div></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box sym">Prolog QE<br><span style="font-size:10px;opacity:0.7">Query Engine</span><div class="pipe-tooltip">The formal Yaksha-Prashna Query Engine. Evaluates DSL assertions against CFG-NC facts. Sub-millisecond latency. 200x faster than Klint.</div></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box sym">Query Results<div class="pipe-tooltip">Formal verification results: PASS/FAIL with counterexample paths. Supports 24 behavioral properties across 6 NF classes.</div></div>
+  </div>
+  <div style="border-left:2px dashed rgba(245,158,11,0.3);margin:0 0 16px 120px;height:20px;"></div>
+  <div class="pipe-row">
+    <div class="pipe-label">NEURAL<br><span style="color:var(--neural);font-size:10px;">New Layer</span></div>
+    <div class="pipe-box neu">CFG-NC Facts<div class="pipe-tooltip">Same Prolog facts from the Symbolic row — used as ground-truth supervision signal for the neural encoder. Eliminates hallucination risk.</div></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box neu">Auto-Templating<br><span style="font-size:10px;opacity:0.7">Deterministic</span><div class="pipe-tooltip">Converts CFG-NC Prolog facts into NL text deterministically. e.g.: reads(eth,type) → "reads Ethernet type field". Zero hallucination.</div></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box neu">NL Descriptions<div class="pipe-tooltip">Structured natural language behavioral descriptions generated 100% from symbolic facts. Used as training pairs for contrastive learning.</div></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box neu">eBPF-CLAP<br><span style="font-size:10px;opacity:0.7">Encoder</span><div class="pipe-tooltip">RoBERTa-based encoder adapted for eBPF ISA. Trained with InfoNCE contrastive loss to align bytecode embeddings with NL behavioral descriptions.</div></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box neu">Semantic Embeddings<div class="pipe-tooltip">High-dimensional vector representations of eBPF NF behavior. Enables zero-shot classification, similarity search, and clustering without running the QE at inference time.</div></div>
+  </div>
+</div>
+
+<h3 style="text-align:center;margin:50px 0 24px;font-size:20px;font-weight:700;">Current Gaps in Yaksha-Prashna → NSP Fixes</h3>
+<div class="gaps-grid">
+  <div class="gap-card">
+    <div class="gap-title"><i class="fa fa-comment-slash"></i> No NL Interface</div>
+    <div class="gap-desc">Users must write Prolog DSL queries manually. Requires deep eBPF + logic programming expertise.</div>
+    <div class="gap-fix">⚡ LLM → DSL Translation</div>
+  </div>
+  <div class="gap-card">
+    <div class="gap-title"><i class="fa fa-search"></i> No Similarity Search</div>
+    <div class="gap-desc">Cannot ask "find NFs similar to Katran" or cluster NFs by behavioral pattern.</div>
+    <div class="gap-fix">⚡ eBPF-CLAP Embeddings</div>
+  </div>
+  <div class="gap-card">
+    <div class="gap-title"><i class="fa fa-wand-magic-sparkles"></i> No Property Discovery</div>
+    <div class="gap-desc">System verifies given assertions but cannot discover what properties to check for novel NF classes.</div>
+    <div class="gap-fix">⚡ Neural ILP over Prolog KB</div>
+  </div>
+  <div class="gap-card">
+    <div class="gap-title"><i class="fa fa-file-alt"></i> No Auto-Specification</div>
+    <div class="gap-desc">Operators must manually read RFCs and encode them as DSL. Slow and error-prone.</div>
+    <div class="gap-fix">⚡ RAG + LLM Spec Gen</div>
+  </div>
+  <div class="gap-card">
+    <div class="gap-title"><i class="fa fa-network-wired"></i> No Cross-NF Clustering</div>
+    <div class="gap-desc">No way to semantically group NFs or detect behavioral drift across deployments.</div>
+    <div class="gap-fix">⚡ Embedding Space Clustering</div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- TRAINING -->
+<section id="training" style="background:var(--bg2);max-width:100%;padding:100px 40px;">
+<div style="max-width:1200px;margin:0 auto;">
+<div class="section-header">
+  <div class="section-label">03 — Live Training Lab</div>
+  <h2 class="section-title">Differentiable Logic in Action</h2>
+  <p class="section-desc">Watch two neural networks learn what "reads_payload" and "drops_packet" mean — guided entirely by a symbolic logic rule. No direct supervision on the predicates themselves.</p>
+</div>
+<div class="rule-box">
+  <strong>Symbolic Rule:</strong> &nbsp; is_malicious(NF) = P(reads_payload) &times; P(drops_packet) &nbsp;&nbsp; <span style="color:#94a3b8;font-size:14px;">[Product T-Norm / Differentiable AND]</span>
+</div>
+<div style="text-align:center;">
+  <button class="start-btn" id="trainBtn" onclick="startTraining()"><i class="fa fa-play"></i> Start Neuro-Symbolic Learning</button>
+</div>
+<div class="training-grid">
+  <div class="train-panel">
+    <h3 style="color:var(--neural)">1. Logical Loss Curve</h3>
+    <p>Watch the system's overall error drop as the neural predicates align with the symbolic rule.</p>
+    <canvas id="lossChart" height="180"></canvas>
+  </div>
+  <div class="train-panel">
+    <h3 style="color:#f87171">2. P(is_malicious) — Final Symbolic Output</h3>
+    <p>Red dots = malicious NFs (target 1.0), grey dots = safe. The red region should tighten around the malicious dot only.</p>
+    <div id="hm-malicious" class="heatmap-grid"></div>
+  </div>
+  <div class="train-panel">
+    <h3 style="color:var(--neural)">3. Neural Predicate: P(reads_payload)</h3>
+    <p>This neural net has never been told what "reads_payload" means. It learns purely from symbolic feedback.</p>
+    <div id="hm-reads" class="heatmap-grid"></div>
+  </div>
+  <div class="train-panel">
+    <h3 style="color:var(--symbolic)">4. Neural Predicate: P(drops_packet)</h3>
+    <p>The second neural predicate simultaneously learns "drops_packet" from the same logical constraint.</p>
+    <div id="hm-drops" class="heatmap-grid"></div>
+  </div>
+</div>
+<div class="weights-panel">
+  <div>
+    <h3 style="font-size:15px;margin-bottom:16px;color:var(--neural)"><i class="fa fa-brain"></i> reads_payload Weights</h3>
+    <div class="weight-item">w1 (Map Reads): <span class="weight-val" id="r-w1">—</span></div>
+    <div class="weight-item">w2 (Helper Calls): <span class="weight-val" id="r-w2">—</span></div>
+    <div class="weight-item">bias: <span class="weight-val" id="r-b">—</span></div>
+  </div>
+  <div>
+    <h3 style="font-size:15px;margin-bottom:16px;color:var(--symbolic)"><i class="fa fa-diagram-project"></i> drops_packet Weights</h3>
+    <div class="weight-item">w1 (Map Reads): <span class="weight-val" id="d-w1">—</span></div>
+    <div class="weight-item">w2 (Helper Calls): <span class="weight-val" id="d-w2">—</span></div>
+    <div class="weight-item">bias: <span class="weight-val" id="d-b">—</span></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- METRICS -->
+<section id="metrics">
+<div class="section-header">
+  <div class="section-label">04 — Evaluation</div>
+  <h2 class="section-title">Performance Comparison</h2>
+  <p class="section-desc">How does the proposed Neuro-Symbolic approach compare to pure symbolic (current Yaksha-Prashna) and pure neural baselines?</p>
+</div>
+<div class="metrics-grid">
+  <div class="metric-panel">
+    <h3>Capability Radar</h3>
+    <canvas id="radarChart" height="280"></canvas>
+  </div>
+  <div class="metric-panel">
+    <h3>Task Performance (%)</h3>
+    <canvas id="barChart" height="280"></canvas>
+  </div>
+</div>
+</section>
+
+<!-- CLASSIFIER -->
+<section id="classifier" style="background:var(--bg2);max-width:100%;padding:100px 40px;">
+<div style="max-width:1200px;margin:0 auto;">
+<div class="section-header">
+  <div class="section-label">05 — Interactive Demo</div>
+  <h2 class="section-title">Try the eBPF NF Classifier</h2>
+  <p class="section-desc">Drag the sliders to simulate an eBPF program's behavioral metrics. The trained neural predicates compute in real-time. Watch the CEGIS feedback loop respond.</p>
+</div>
+<div class="slider-grid">
+  <div class="slider-item">
+    <label>Map Read Intensity <span class="slider-val" id="v-f1">0.50</span></label>
+    <input type="range" id="sl-f1" min="0" max="1" step="0.01" value="0.5" oninput="onSlider()">
+  </div>
+  <div class="slider-item">
+    <label>Helper Call Frequency <span class="slider-val" id="v-f2">0.50</span></label>
+    <input type="range" id="sl-f2" min="0" max="1" step="0.01" value="0.5" oninput="onSlider()">
+  </div>
+  <div class="slider-item">
+    <label>Protocol Diversity <span class="slider-val" id="v-f3">0.50</span></label>
+    <input type="range" id="sl-f3" min="0" max="1" step="0.01" value="0.5" oninput="onSlider()">
+  </div>
+  <div class="slider-item">
+    <label>Packet Action Ratio <span class="slider-val" id="v-f4">0.50</span></label>
+    <input type="range" id="sl-f4" min="0" max="1" step="0.01" value="0.5" oninput="onSlider()">
+  </div>
+</div>
+<div class="output-grid">
+  <div class="output-box">
+    <div class="out-label" style="color:var(--neural)"><i class="fa fa-circle-dot"></i> P(reads_payload)</div>
+    <div class="out-val" id="out-reads" style="color:var(--neural)">—</div>
+    <div class="progress-bar"><div class="progress-fill" id="bar-reads" style="background:var(--neural);width:0%"></div></div>
+  </div>
+  <div class="output-box">
+    <div class="out-label" style="color:var(--symbolic)"><i class="fa fa-circle-dot"></i> P(drops_packet)</div>
+    <div class="out-val" id="out-drops" style="color:var(--symbolic)">—</div>
+    <div class="progress-bar"><div class="progress-fill" id="bar-drops" style="background:var(--symbolic);width:0%"></div></div>
+  </div>
+  <div class="output-box">
+    <div class="out-label" style="color:#a78bfa"><i class="fa fa-circle-dot"></i> P(has_side_effects)</div>
+    <div class="out-val" id="out-side" style="color:#a78bfa">—</div>
+    <div class="progress-bar"><div class="progress-fill" id="bar-side" style="background:#a78bfa;width:0%"></div></div>
+  </div>
+  <div class="output-box">
+    <div class="out-label" style="color:var(--combined)"><i class="fa fa-bolt"></i> Symbolic AND Result</div>
+    <div class="out-val" id="out-final" style="color:var(--combined)">—</div>
+    <div class="progress-bar"><div class="progress-fill" id="bar-final" style="background:var(--combined);width:0%"></div></div>
+  </div>
+</div>
+<div class="verdict">
+  <div class="verdict-label">Neuro-Symbolic Classification</div>
+  <div class="verdict-value" id="verdict-text">— AWAITING INPUT —</div>
+</div>
+<div class="cegis-wrap">
+  <div class="cegis-title"><i class="fa fa-rotate"></i> CEGIS Feedback Loop (Counter-Example Guided Inductive Synthesis)</div>
+  <div class="cegis-flow">
+    <div class="cegis-box cegis-neural">
+      <div class="cegis-tag" style="color:var(--neural)">1. Neural Agent</div>
+      <div class="cegis-content" id="cegis-n">Generates DSL query from slider state...</div>
+    </div>
+    <div class="cegis-arrow">→</div>
+    <div class="cegis-box cegis-sym">
+      <div class="cegis-tag" style="color:var(--symbolic)">2. Symbolic Engine (Yaksha-Prashna QE)</div>
+      <div class="cegis-content" id="cegis-s">Evaluating against CFG-NC knowledge base...</div>
+    </div>
+    <div class="cegis-arrow">→</div>
+    <div class="cegis-box cegis-refined">
+      <div class="cegis-tag" style="color:var(--combined)">3. Refined Conclusion</div>
+      <div class="cegis-content" id="cegis-r">Awaiting symbolic feedback...</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+<footer>
+  <p>Built for IIT Hyderabad Research · Yaksha-Prashna Neuro-Symbolic Pipeline</p>
+  <p style="margin-top:8px;font-size:12px;">Papers: Yaksha-Prashna (arXiv 2026) · Bin2Summary (FSE 2024) · CLAP (ISSTA 2024) · DeepProbLog (NeurIPS 2018)</p>
+</footer>
